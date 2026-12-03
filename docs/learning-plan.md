@@ -53,7 +53,7 @@ Homework: add `__sub__`, `__pow__`, `tanh()` to `Value`, and make
 If block 2 takes the whole time, stop there. Classes must be solid before
 micrograd.
 
-## Session 2 (about 3 hours)
+## Session 2 (about 3 and a half hours)
 
 Run as two lessons on Karpathy's micrograd video. Lesson 3 covers the
 video's 0:32 to 1:27 in code the learner writes herself; lesson 4 covers
@@ -89,7 +89,7 @@ Lesson 4, `02_micrograd/nn.py` (imports `Value` from `engine.py`):
    nudging (-1.3723).
 4. Gradient descent (30 min): `parameters()`, one step against the
    gradient (loss 2.7047), the forgotten gradient reset, the training
-   loop (0.0903 after 20 rounds), a learning rate too big.
+   loop (0.0903 at the last of 20 printed rounds), a learning rate too big.
 5. Wrap-up and commit (10 min): the two questions of lesson 1 again.
 
 Homework: watch the video 1:44 to 2:17; `__rsub__`; runs with several

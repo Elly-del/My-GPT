@@ -32,7 +32,7 @@
 - *Block 1 is long and the least rewarding.* Three classes and lists of objects, before anything learns. Keep it moving, and be more generous with hints there than in blocks 2 and 3: the classes are scaffolding, while the loss and the step are the ideas of the day and must come from the learner.
 - *Every node is now shared.* Each input feeds four neurons and each neuron feeds the whole next layer. The graphs of lesson 3 were trees until its last ten minutes. Any weakness left in `backward()` gives wrong gradients here with no error message, which is what the four checks of the warm-up are for.
 - *The numbers are random.* This guide fixes them with `random.seed(42)`, but they match only if the learner's code draws its random numbers in the same order as the target code. What must match is the behaviour: the loss goes down.
-- *The forgotten reset does not show.* On this example, training without resetting the gradients goes faster, not slower. Watching the loss will not reveal the bug. Block 3, step 3 makes the learner find it by reasoning.
+- *The forgotten reset does not show.* On this example, training without resetting the gradients goes faster, not slower, apart from one bump at round 2. Watching the loss will not reveal the bug. Block 3, step 3 makes the learner find it by reasoning.
 - *"It learned" is a big word for four examples.* The wrap-up asks what the network has really learned. Keep the answer modest.
 
 *What is left out on purpose.* Batches, other losses, other activation functions, the idea of data kept aside to test the network. They come with makemore, where there is enough data for them to mean something.
@@ -80,9 +80,9 @@ print(a.grad)  # 2.0
 
 a = Value(2.0)
 b = a * a
-c = b + b
+c = b + b + b
 c.backward()
-print(a.grad)  # 8.0
+print(a.grad)  # 12.0
 
 x = Value(3.0)
 y = (x - 1.0) ** 2
@@ -96,7 +96,7 @@ print(n.grad)  # 0.4999999999999999
 ```
 
 #expect[
-  On paper: `b` is $2a$, slope 2. `c` is $2a^2$, slope $4a = 8$. `y` is $(x - 1)^2$, slope $2(x - 1) = 4$. The last one is the neuron of lesson 3.
+  On paper: `b` is $2a$, slope 2. `c` is $3a^2$, slope $6a = 12$. `y` is $(x - 1)^2$, slope $2(x - 1) = 4$. The last one is the neuron of lesson 3.
 
   A wrong number names its cause:
   #table(
@@ -106,7 +106,7 @@ print(n.grad)  # 0.4999999999999999
     [1], [`3.0`], [`+=` is in, but `grad` starts at 1 in `__init__` instead of `0.0`.],
     [1], [`0.0`], [`backward()` never sets `self.grad = 1.0`.],
     [2], [`2.0`], [`=` again.],
-    [2], [`16.0`], [`backward()` walks the graph by calling itself on each parent, with no list of nodes already seen, so `b._backward` runs twice. Lesson 3, block 2, step 3.],
+    [2], [`16.0` or `24.0`, `36.0` if `_prev` is a list], [`backward()` walks the graph by calling itself on each parent, with no list of nodes already seen, so `b._backward` runs more than once. `b` is reached through `b + b` and directly. Lesson 3, block 2, step 3.],
     [3], [`0.0`, or the starting value of `grad`], [`__pow__` has no `_backward`.],
     [4], [`0.0`, or the starting value of `grad`], [`tanh()` has no `_backward`.],
     [4], [`0.2232`], [The `tanh` rule reads the input instead of the output.],
@@ -125,7 +125,7 @@ print(n.grad)  # 0.4999999999999999
 #ask[When you ran the import cell, what was printed? You did not ask for any `print`.]
 
 #expect[
-  Everything the check cells of `engine.py` print. `import` runs the whole file from top to bottom, once. A file meant to be imported holds definitions only. Move the checks of lesson 3 to a file of their own, `02_micrograd/checks.py`, which starts with `from engine import Value` too. `show` can stay in `engine.py`: it is a definition.
+  Everything the check cells of `engine.py` print. `import` runs the whole file from top to bottom, once. A file meant to be imported holds definitions only. Move the checks of lesson 3 to a file of their own, `02_micrograd/checks.py`, which starts with `from engine import Value, show`. `show` can stay in `engine.py`: it is a definition.
 ]
 
 #watch[
@@ -154,7 +154,7 @@ o = (x1 * w1 + x2 * w2 + b).tanh()
   `x1` and `x2` change: they come from outside, they are the data. `w1`, `w2` and `b` stay: they are the neuron's own, and they are what learning will adjust. Something that owns numbers and does a computation with them is an object, so a neuron is a class. Its attributes are the weights and the bias; its one behaviour is "given inputs, return an output".
 ]
 
-== Step 2: three Python tools (7 min)
+== Step 2: three Python tools (5 min)
 
 New syntax goes on unrelated code first, as closures did in lesson 3. Hand this cell over and have each line predicted:
 
@@ -184,14 +184,15 @@ print(random.uniform(-1, 1))  # a float between -1 and 1, new at every call
   ```python
   class Doubler:
       def __call__(self, x):
+          """Called by d(x): return twice x."""
           return 2 * x
 
   d = Doubler()
-  print(d(5))  # 10
+  print(d(5))  # 10: d(5) runs d.__call__(5)
   ```
 ]
 
-== Step 3: `Neuron` (12 min)
+== Step 3: `Neuron` (10 min)
 
 #task[
   A class `Neuron`. `Neuron(nin)` creates `nin` weights in a list `self.w` and one bias `self.b`, each a `Value` drawn at random between -1 and 1. `n(x)` takes a list of `nin` numbers and returns one `Value`: `tanh` of the weighted sum plus the bias. Check it on the neuron of lesson 3, with the weights set by hand:
@@ -319,7 +320,7 @@ print(n([2.0, 0.0]))  # Value(data=0.7071067811865476)
 ]
 
 #watch[
-  - `[Value(data=0.6994093620224068)]`, a list of one. The last layer has one neuron and `Layer` returns a list. Ask: "What should a layer with a single neuron hand back?" The fix is one line in `Layer.__call__`: `return outs[0] if len(outs) == 1 else outs`. If it is left as is, block 2 stops on `unsupported operand type(s) for -: 'list' and 'float'`.
+  - `[Value(data=0.6994093620224068)]`, a list of one. The last layer has one neuron and `Layer` returns a list. Ask: "What should a layer with a single neuron hand back?" The fix is two lines in `Layer.__call__`: `outs = [n(x) for n in self.neurons]`, then `return outs[0] if len(outs) == 1 else outs`. If it is left as is, block 2 stops on `unsupported operand type(s) for -: 'list' and 'float'`.
   - `TypeError: can only concatenate list (not "int") to list`. `MLP(3, 4)` instead of `MLP(3, [4])`.
 ]
 
@@ -367,7 +368,7 @@ ys = [1.0, -1.0, -1.0, 1.0]  # the wanted outputs
 
 #expect[
   Let the learner propose, and test each proposal on a case.
-  - *The sum of the differences* `yp - y`. Predictions 2, -2, -1, 1 give differences 1, -1, 0, 0, which sum to 0: a wrong network gets a perfect score. Errors must not cancel.
+  - *The sum of the differences* `yp - y`. Predictions 0, 0, -1, 1 give differences -1, 1, 0, 0, which sum to 0: a wrong network gets a perfect score. Errors must not cancel.
   - *The sum of the absolute values.* It works. `Value` has no `abs` yet, so keep the idea and move on.
   - *The sum of the squares.* Zero only when the four predictions are right, never negative, and a prediction twice as far costs four times as much. `**` already exists.
   Now give the word: this number is the loss. 3Blue1Brown called it the cost.
@@ -593,7 +594,7 @@ plt.show()
 #ask[If a small step works, a big one should work faster. Fresh network, learning rate `0.5`. Predict, then run.]
 
 #expect[
-  With the target code and the seed, the loss jumps to `7.9966` at round 1 and stays there. The four predictions are all close to -1, so the two examples that want +1 are off by 2 each: $4 + 4 = 8$. The step was so long that it threw the weights far away, to a place where every `tanh` is flat. Lesson 3 said why that is a dead end: the `tanh` rule multiplies by $1 - t^2$, which is nearly 0 when $t$ is close to $plus.minus 1$. The largest gradient is then `0.1075`, against `3.6401` at the start, so the following steps barely move anything.
+  With the target code and the seed, the loss jumps to `7.9966` at round 1 and stays there. The four predictions are all close to -1, so the two examples that want +1 are off by 2 each: $4 + 4 = 8$. The step was so long that it threw the weights far away, to a place where every `tanh` is flat. Lesson 3 said why that is a dead end: the `tanh` rule multiplies by $1 - t^2$, which is nearly 0 when $t$ is close to $plus.minus 1$. The largest gradient is then `0.0068`, against `3.6401` at the start, so the following steps barely move anything.
 
   Another network may survive `0.5`. Raise the rate until it breaks. With `0.001` the opposite happens: after 20 rounds the loss is still `3.9799`. The learning rate is found by trying.
 ]
@@ -619,7 +620,7 @@ plt.show()
 ]
 
 ```bash
-git add 02_micrograd
+git add 02_micrograd/engine.py 02_micrograd/nn.py 02_micrograd/checks.py
 git commit -m "micrograd: a network, a loss, and a training loop on four examples"
 git push
 ```
@@ -632,7 +633,7 @@ Then a few sentences in the `README.md` journal, committed too.
 + `__rsub__`, so that `1.0 - Value(3.0)` gives `Value(data=-2.0)`. Then write the loss with `y - yp` and check that it prints the same number.
 + The learning rate. From a fresh network each time, 20 rounds with `0.001`, `0.01`, `0.05`, `0.1`, `0.2`, `0.5`. Write down the last loss of each run and plot two of the curves. With the seed: `3.9799`, `0.7519`, `0.0903`, `0.0365`, `0.0113`, `7.9521`. At `0.1` and `0.2` the loss goes up on some rounds before it comes down.
 + How small can the network be? `MLP(3, [2, 1])`, then `MLP(3, [1])`, a single neuron with 4 parameters, 200 rounds each. Both get under `0.01`. What does that say about the four examples?
-+ The same start for everyone. Create the network, set every parameter to `0.5`, train 20 rounds, then print the weights of the four neurons of the first layer. They are identical, `0.4981`, `0.5003`, `0.4987` for each neuron, and the loss is still `4.0105`. Explain why four neurons that start equal stay equal. Then try `0.0` everywhere: the loss stays at exactly `4.0` and every gradient is `0.0`. Explain it for one weight of the last layer.
++ The same start for everyone. Create the network, set every parameter to `0.5`, train 20 rounds, then print the weights of the four neurons of the first layer. They are identical, `0.4981`, `0.5003`, `0.4987` for each neuron, and the loss, `7.8863` at the start, stalls near 4: `4.0105` at round 19. Explain why four neurons that start equal stay equal. Then try `0.0` everywhere: the loss stays at exactly `4.0` and every gradient is `0.0`. Explain it for one weight of the last layer.
 + Optional: the video from 1:39 to 1:44, the neuron of lesson 3 in PyTorch. Watch only; PyTorch is installed in the next lesson.
 
 Next: `03_makemore/`. PyTorch takes over the work of `Value`, with the same `.data`, `.grad` and `.backward()`, and the four examples become about 32,000 names.
