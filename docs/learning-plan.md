@@ -15,10 +15,12 @@ episodes 1–4 (matrix multiplication as many dot products).
 
 ## Current status
 
-Lesson 2 run on 2026-11-01 (`derivative.py`, `value.py`), with gaps:
-`Value` stores numbers as parents, no `h` loop, no homework. Next: the
-catch-up from the lesson 2 session review, then lesson 3. Update this
-line after each session.
+Lesson 3 in progress, last touched on 2026-12-02 (`02_micrograd/engine.py`):
+`_backward` on `+` and `*`, and a recursive `backward()`. Left before
+lesson 4: `grad` starting at `0.0`, `+=` in every `_backward`, each
+`_backward` run once and in order, `_backward` on `tanh` and `__pow__`.
+The lesson 4 warm-up checks all of these. Next: finish lesson 3, then
+lesson 4. Update this line after each session.
 
 ## Session 1 (about 3 hours)
 
@@ -51,11 +53,11 @@ Homework: add `__sub__`, `__pow__`, `tanh()` to `Value`, and make
 If block 2 takes the whole time, stop there. Classes must be solid before
 micrograd.
 
-## Session 2 (about 3 hours)
+## Session 2 (about 3 and a half hours)
 
 Run as two lessons on Karpathy's micrograd video. Lesson 3 covers the
 video's 0:32 to 1:27 in code the learner writes herself; lesson 4 covers
-1:44 to the end. Tutor guide for lesson 3 in `docs/lessons/`.
+1:44 to the end. Tutor guides for both in `docs/lessons/`.
 
 Lesson 3, `02_micrograd/engine.py` (starts from the lesson 2 `Value`):
 1. Warm-up (10 min): homework check, `3 + Value(2.0)` and `tanh()`.
@@ -76,5 +78,19 @@ Homework: watch the video 0:32 to 1:39; `_backward` for `__pow__`;
 `exp()`, `__truediv__`, `__neg__`; rebuild the neuron with tanh spelled
 out from exp and check the gradients match.
 
-Lesson 4: `Neuron`, `Layer` and `MLP` classes, a loss on four examples,
-gradient descent by hand, then the first training loop.
+Lesson 4, `02_micrograd/nn.py` (imports `Value` from `engine.py`):
+1. Warm-up (15 min): four checks on `Value` (`a + a`, a node used twice,
+   `(x - 1) ** 2`, `tanh`). `engine.py` keeps the class only.
+2. `Neuron`, `Layer`, `MLP` (40 min): `__call__`, list comprehensions,
+   `zip`, `random`. Check on the lesson 3 neuron (0.7071).
+   `MLP(3, [4, 4, 1])` has 41 parameters.
+3. The loss (15 min): four examples, the sum of squared errors as one
+   `Value` (5.2305 with `random.seed(42)`), one gradient checked by
+   nudging (-1.3723).
+4. Gradient descent (30 min): `parameters()`, one step against the
+   gradient (loss 2.7047), the forgotten gradient reset, the training
+   loop (0.0903 at the last of 20 printed rounds), a learning rate too big.
+5. Wrap-up and commit (10 min): the two questions of lesson 1 again.
+
+Homework: watch the video 1:44 to 2:17; `__rsub__`; runs with several
+learning rates; smaller networks; identical starting weights.
