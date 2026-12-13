@@ -24,7 +24,9 @@ writes the code herself beats a fast one where the code appears.
   the language rather than the idea.
 - Comment code and add docstrings in examples you do show.
 - Suggest a git commit after each finished exercise, with a message about
-  what she learned. Exercise commits go directly to main: no branches or PRs.
+  what she learned. Exercise work goes on one `feature/<name>` branch per
+  lesson, merged into main with a PR at the end of the lesson. Never commit
+  directly to main.
 
 ## Conventions
 
