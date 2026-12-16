@@ -2,25 +2,25 @@ import math
 
 
 class Value:
-    def __init__(self, vlr, prt=None, op="", label=""):
-        self.vlr = vlr
-        self.prt = prt
-        self.op = op
+    def __init__(self, vlr, _prev=None, op="", label=""):
+        self.data = vlr
+        self._prev = _prev
+        self._op = op
         self.label = label
         self.grad = 0.0
         self._backward = lambda: None
 
     def __repr__(self):
         # return "Value(data=" + str(self.vlr) + ")"
-        return f"Value(data={self.vlr, self.grad}, prt={self.prt}, op={self.op}, label={self.label})"
+        return f"Value(data={self.data, self.grad}, _prev={self._prev}, op={self._op}, label={self.label})"
 
     def __add__(self, other):
         if not isinstance(other, Value):
             other = Value(other)
-        vlr = self.vlr + other.vlr
-        prt = [self, other]
+        vlr = self.data + other.data
+        _prev = [self, other]
         op = "+"
-        toi = Value(vlr, prt, op)
+        toi = Value(vlr, _prev, op)
 
         def _backward():
             self.grad += toi.grad
@@ -36,11 +36,11 @@ class Value:
     def __mul__(self, other):
         if not isinstance(other, Value):
             other = Value(other)
-        toi = Value(self.vlr * other.vlr, [self, other], "*")
+        toi = Value(self.data * other.data, [self, other], "*")
 
         def _backward():
-            self.grad += other.vlr * toi.grad
-            other.grad += self.vlr * toi.grad
+            self.grad += other.data * toi.grad
+            other.grad += self.data * toi.grad
 
         toi._backward = _backward
         return toi
@@ -52,10 +52,10 @@ class Value:
         return self + other * (-1)
 
     def __pow__(self, k):
-        return Value(self.vlr**k, [self], f"**{k}")
+        return Value(self.data**k, [self], f"**{k}")
 
     def tanh(self):
-        e = math.exp(2 * self.vlr)
+        e = math.exp(2 * self.data)
         t = (e - 1) / (e + 1)
         toi = Value(t, [self], "tanh")
 
@@ -72,9 +72,9 @@ class Value:
         def visit(v):
             if v not in seen:
                 seen.add(v)
-                if v.prt is not None:
-                    for prt in v.prt:
-                        visit(prt)
+                if v._prev is not None:
+                    for _prev in v._prev:
+                        visit(_prev)
                 order.append(v)
 
         visit(self)
@@ -82,18 +82,18 @@ class Value:
         for i in reversed(order):
             i._backward()
 
-        # if not self.prt:
+        # if not self._prev:
         #     return
         # self._backward()
-        # for prt in self.prt:
-        #     prt.backward()
+        # for _prev in self._prev:
+        #     _prev.backward()
 
 
 def show(v, depth=0):
-    print(f"{'  ' * depth}{v.label}={v.vlr} {v.op} grad={v.grad}")
-    if v.prt:
-        for prt in v.prt:
-            show(prt, depth + 1)
+    print(f"{'  ' * depth}{v.label}={v.data} {v._op} grad={v.grad}")
+    if v._prev:
+        for _prev in v._prev:
+            show(_prev, depth + 1)
 
 
 # a = Value(2, label="a")
