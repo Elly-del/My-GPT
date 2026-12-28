@@ -52,7 +52,13 @@ class Value:
         return self + other * (-1)
 
     def __pow__(self, k):
-        return Value(self.data**k, [self], f"**{k}")
+        toi = Value(self.data**k, [self], f"**{k}")
+
+        def _backward():
+            self.grad += k * self.data ** (k - 1)
+
+        toi._backward = _backward
+        return toi
 
     def tanh(self):
         e = math.exp(2 * self.data)
