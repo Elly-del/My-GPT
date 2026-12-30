@@ -30,9 +30,10 @@ class Value:
 
     def __repr__(self):
         # return "Value(data=" + str(self.vlr) + ")"
-        return (
-            f"Value(data={self.vlr}, prt={self.prt}, op={self.op}, label={self.label})"
-        )
+        # return (
+        #     f"Value(data={self.vlr}, prt={self.prt}, op={self.op}, label={self.label})"
+        # )
+        return f"data={self.vlr}"
 
     def __add__(self, other):
         if not isinstance(other, Value):

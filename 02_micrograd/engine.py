@@ -12,7 +12,7 @@ class Value:
 
     def __repr__(self):
         # return "Value(data=" + str(self.vlr) + ")"
-        return f"Value(data={self.data, self.grad}, _prev={self._prev}, op={self._op}, label={self.label})"
+        return f"data={self.data}"
 
     def __add__(self, other):
         if not isinstance(other, Value):

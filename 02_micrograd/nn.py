@@ -43,3 +43,29 @@ h = Neuron(2)
 h.w = [Value(-3.0), Value(1.0)]
 h.b = Value(6.8813735870195432)
 print(h([2.0, 0.0]))
+
+
+class Layer:
+    def __init__(self, nin, nout):
+        self.neurons = [Neuron(nin) for _ in range(nout)]
+
+    def __call__(self, x):
+        return [neurone(x) for neurone in self.neurons]
+
+
+random.seed(42)
+layer = Layer(3, 4)
+print(layer([2.0, 3.0, -1.0]))
+
+
+class MLP:
+    def __init__(self, nin, nouts):
+        self.layers = []
+        for nout in nouts:
+            self.layers.append(Layer(nin, nout))
+            nin = nout
+
+    def __call__(self, x):
+        for layer in self.layers:
+            x = layer(x)
+        return x
