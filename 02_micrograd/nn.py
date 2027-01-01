@@ -38,6 +38,9 @@ class Neuron:
             act += wi * xi
         return act.tanh()
 
+    def parameters(self):
+        return [self.b] + self.w
+
 
 h = Neuron(2)
 h.w = [Value(-3.0), Value(1.0)]
@@ -51,6 +54,12 @@ class Layer:
 
     def __call__(self, x):
         return [neurone(x) for neurone in self.neurons]
+
+    def parameters(self):
+        parameter = []
+        for neurone in self.neurons:
+            parameter += neurone.parameters()
+        return parameter
 
 
 random.seed(42)
@@ -69,3 +78,37 @@ class MLP:
         for layer in self.layers:
             x = layer(x)
         return x
+
+    def parameters(self):
+        parameter = []
+        for layer in self.layers:
+            parameter += layer.parameters()
+        return parameter
+
+
+random.seed(42)
+mlp = MLP(3, [4, 4, 1])
+print(mlp([2.0, 3.0, -1.0]))
+
+xs = [[2.0, 3.0, -1.0], [3.0, -1.0, 0.5], [0.5, 1.0, 1.0], [1.0, 1.0, -1.0]]
+ys = [1.0, -1.0, -1.0, 1.0]
+
+ypred = [mlp(x)[0] for x in xs]
+print(ypred)
+offset = [yp - y for y, yp in zip(ys, ypred)]
+print(offset)
+
+loss = sum(o**2 for o in offset)
+print(loss)
+loss.backward()
+w = mlp.layers[0].neurons[0].w[0]
+print(w.data, w.grad)
+h = 0.0001
+w.data -= h * w.grad
+ypred = [mlp(x)[0] for x in xs]
+print(ypred)
+offset = [yp - y for y, yp in zip(ys, ypred)]
+print(offset)
+
+loss = sum(o**2 for o in offset)
+print(loss)
